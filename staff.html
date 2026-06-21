@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Dashboard – Brewnara Coffee</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --espresso: #2C1A0E; --dark-roast: #4A2C17; --mocha: #7B4A2D;
+      --cream: #F5E6D3; --milk: #FDF6EE; --accent: #D47C3A;
+      --green: #2d7a4f; --red: #c0392b; --orange: #e67e22; --gray: #7f8c8d;
+    }
+    body { font-family:'Segoe UI',system-ui,sans-serif; background:#f0ebe4; color:var(--espresso); }
+
+    /* SIDEBAR + MAIN */
+    .layout { display:flex; min-height:100vh; }
+    .sidebar {
+      width:220px; background:var(--espresso); flex-shrink:0;
+      display:flex; flex-direction:column; padding:1.5rem 0;
+      position:sticky; top:0; height:100vh;
+    }
+    @media(max-width:640px) { .sidebar{display:none} .topbar-title::before{content:'☕ '} }
+    .logo { font-size:1.2rem; font-weight:800; color:var(--cream); padding:0 1.4rem 1.8rem; }
+    .logo span { color:var(--accent); }
+    .logo small { display:block; font-size:.68rem; font-weight:400; color:#a08060; letter-spacing:.06em; margin-top:.15rem; }
+    .nav-item {
+      display:flex; align-items:center; gap:.75rem;
+      padding:.7rem 1.4rem; color:#c8a07a; font-size:.88rem; cursor:pointer;
+      transition:background .15s, color .15s; border:none; background:none; width:100%; text-align:left;
+    }
+    .nav-item:hover { background:rgba(255,255,255,.06); color:var(--cream); }
+    .nav-item.active { background:rgba(212,124,58,.18); color:var(--accent); font-weight:600; }
+    .nav-icon { font-size:1rem; width:20px; text-align:center; }
+    .sidebar-foot { margin-top:auto; padding:1rem 1.4rem; }
+    .back-link { font-size:.78rem; color:#8a6040; text-decoration:none; }
+    .back-link:hover { color:var(--cream); }
+
+    .main { flex:1; overflow-x:hidden; }
+    .topbar {
+      background:#fff; border-bottom:1px solid #e5dbd0;
+      padding:1rem 1.5rem; display:flex; align-items:center; justify-content:space-between;
+      position:sticky; top:0; z-index:10;
+    }
+    .topbar-title { font-size:1.1rem; font-weight:700; }
+    .topbar-date { font-size:.82rem; color:var(--mocha); }
+
+    /* DATE PICKER */
+    .toolbar { padding:1rem 1.5rem; display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
+    .date-nav { display:flex; align-items:center; gap:.5rem; }
+    .date-nav button {
+      border:none; background:var(--cream); color:var(--espresso);
+      width:32px; height:32px; border-radius:.5rem; cursor:pointer; font-size:1rem;
+      display:flex; align-items:center; justify-content:center; transition:.15s;
+    }
+    .date-nav button:hover { background:var(--accent); color:#fff; }
+    .date-display {
+      font-weight:700; font-size:.95rem; min-width:160px; text-align:center;
+      padding:.4rem .9rem; background:#fff; border-radius:.6rem; border:1px solid #ddd;
+    }
+    input[type="date"] {
+      padding:.4rem .8rem; border:1px solid #ddd; border-radius:.6rem;
+      font-size:.88rem; font-family:inherit; color:var(--espresso); background:#fff;
+    }
+
+    /* STATS ROW */
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:1rem; padding:0 1.5rem 1rem; }
+    .stat-card { background:#fff; border-radius:.9rem; padding:1rem 1.2rem; box-shadow:0 1px 6px rgba(0,0,0,.06); }
+    .stat-val { font-size:2rem; font-weight:800; }
+    .stat-label { font-size:.72rem; color:var(--mocha); font-weight:600; text-transform:uppercase; letter-spacing:.07em; margin-top:.15rem; }
+    .c-total   { color:var(--espresso); }
+    .c-arrived { color:var(--green); }
+    .c-waiting { color:var(--orange); }
+    .c-noshow  { color:var(--red); }
+    .c-cancel  { color:var(--gray); }
+
+    /* FILTER TABS */
+    .filter-tabs { display:flex; gap:.4rem; padding:0 1.5rem .5rem; flex-wrap:wrap; }
+    .ftab {
+      padding:.38rem .9rem; border-radius:2rem; font-size:.8rem; font-weight:600;
+      border:none; cursor:pointer; transition:.15s;
+      background:var(--cream); color:var(--mocha);
+    }
+    .ftab.active { background:var(--accent); color:#fff; }
+
+    /* QUEUE TABLE */
+    .table-wrap { padding:0 1.5rem 2rem; overflow-x:auto; }
+    .queue-table { width:100%; border-collapse:collapse; background:#fff; border-radius:.9rem; overflow:hidden; box-shadow:0 1px 8px rgba(0,0,0,.07); }
+    .queue-table th {
+      background:var(--espresso); color:var(--cream);
+      padding:.7rem 1rem; font-size:.78rem; font-weight:600; text-align:left; letter-spacing:.04em;
+    }
+    .queue-table td { padding:.85rem 1rem; font-size:.88rem; border-bottom:1px solid #f0e8e0; vertical-align:middle; }
+    .queue-table tr:last-child td { border:none; }
+    .queue-table tr:hover td { background:#fdf8f4; }
+
+    /* STATUS BADGE */
+    .badge {
+      display:inline-flex; align-items:center; gap:.35rem;
+      padding:.25rem .75rem; border-radius:2rem; font-size:.75rem; font-weight:700;
+    }
+    .status-booked    { background:#fff3e0; color:#e67e22; }
+    .status-arrived   { background:#e8f5e9; color:#2d7a4f; }
+    .status-noshow    { background:#fdecea; color:#c0392b; }
+    .status-cancelled { background:#f5f5f5; color:#7f8c8d; }
+
+    /* ACTION BUTTONS */
+    .action-btns { display:flex; gap:.4rem; flex-wrap:wrap; }
+    .act-btn {
+      padding:.32rem .8rem; border-radius:.5rem; font-size:.75rem; font-weight:600;
+      border:none; cursor:pointer; transition:.15s;
+    }
+    .act-checkin  { background:#e8f5e9; color:var(--green); }
+    .act-checkin:hover  { background:var(--green); color:#fff; }
+    .act-noshow   { background:#fff3e0; color:var(--orange); }
+    .act-noshow:hover   { background:var(--orange); color:#fff; }
+    .act-cancel   { background:#fdecea; color:var(--red); }
+    .act-cancel:hover   { background:var(--red); color:#fff; }
+
+    .empty-state { padding:3rem; text-align:center; color:var(--mocha); }
+    .empty-state .ei { font-size:3rem; margin-bottom:.8rem; }
+
+    /* SLOT HEADER ROWS */
+    .slot-header-row td {
+      background:#f5ede3; font-weight:700; font-size:.8rem;
+      color:var(--dark-roast); padding:.5rem 1rem; letter-spacing:.04em;
+      border-bottom:2px solid #e5d3c0 !important;
+    }
+
+    /* TOAST */
+    #toast {
+      position:fixed; bottom:1.5rem; left:50%; transform:translateX(-50%);
+      background:var(--espresso); color:var(--cream);
+      padding:.7rem 1.6rem; border-radius:2rem; font-size:.85rem; font-weight:600;
+      box-shadow:0 4px 20px rgba(0,0,0,.3); z-index:999; opacity:0; transition:opacity .3s;
+      white-space:nowrap;
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">Brew<span>nara</span><small>Staff Dashboard</small></div>
+    <button class="nav-item active" onclick="setView('queue')">
+      <span class="nav-icon">📋</span> คิววันนี้
+    </button>
+    <button class="nav-item" onclick="setView('all')">
+      <span class="nav-icon">🗂️</span> ทุกการจอง
+    </button>
+    <div class="sidebar-foot">
+      <a href="index.html" class="back-link">← กลับหน้าหลัก</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <span class="topbar-title" id="viewTitle">📋 คิวประจำวัน</span>
+      <span class="topbar-date" id="todayLabel"></span>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <div class="date-nav">
+        <button onclick="shiftDate(-1)">‹</button>
+        <span class="date-display" id="dateDisplay"></span>
+        <button onclick="shiftDate(1)">›</button>
+      </div>
+      <input type="date" id="datePicker" onchange="pickDate(this.value)" />
+      <button class="ftab" onclick="resetToToday()" style="margin-left:auto">วันนี้</button>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats" id="statsRow"></div>
+
+    <!-- FILTER TABS -->
+    <div class="filter-tabs" id="filterTabs">
+      <button class="ftab active" data-filter="all" onclick="setFilter('all',this)">ทั้งหมด</button>
+      <button class="ftab" data-filter="Booked"    onclick="setFilter('Booked',this)">รอลูกค้า</button>
+      <button class="ftab" data-filter="Arrived"   onclick="setFilter('Arrived',this)">เช็คอินแล้ว</button>
+      <button class="ftab" data-filter="No-show"   onclick="setFilter('No-show',this)">ไม่มาตามนัด</button>
+      <button class="ftab" data-filter="Cancelled" onclick="setFilter('Cancelled',this)">ยกเลิก</button>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-wrap">
+      <table class="queue-table">
+        <thead>
+          <tr>
+            <th>รหัส</th>
+            <th>รอบเวลา</th>
+            <th>ชื่อ</th>
+            <th>เบอร์</th>
+            <th>คน</th>
+            <th>สถานะ</th>
+            <th>หมายเหตุ</th>
+            <th>จัดการ</th>
+          </tr>
+        </thead>
+        <tbody id="queueBody"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const SUPABASE_URL  = 'https://pwsnathraktnfouscenx.supabase.co';
+  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB3c25hdGhyYWt0bmZvdXNjZW54Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIwMDkxMDIsImV4cCI6MjA5NzU4NTEwMn0.DpWuSPAPKFOkZj7Q_9wzO_J6Gzjvs2CULJSRYnqiHL8';
+  const SB_HEADERS = { apikey: SUPABASE_ANON, Authorization: 'Bearer ' + SUPABASE_ANON, 'Content-Type': 'application/json', Prefer: 'return=representation' };
+
+  const STATUS_LABEL = {
+    Booked:    { text: 'รอลูกค้า',    cls: 'status-booked'    },
+    Arrived:   { text: 'เช็คอินแล้ว', cls: 'status-arrived'   },
+    'No-show': { text: 'ไม่มาตามนัด', cls: 'status-noshow'    },
+    Cancelled: { text: 'ยกเลิกแล้ว',  cls: 'status-cancelled' },
+  };
+
+  const TIME_SLOTS = ['09:00 – 10:30','10:30 – 12:00','12:00 – 13:30','13:30 – 15:00','15:00 – 16:30','16:30 – 18:00','18:00 – 19:30'];
+
+  let viewDate    = new Date().toISOString().split('T')[0];
+  let activeFilter = 'all';
+  let viewMode    = 'queue';
+  let cachedRows  = [];
+
+  document.getElementById('todayLabel').textContent =
+    new Date().toLocaleDateString('th-TH', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  // ── Supabase fetch ──────────────────────────
+  async function sbGet(query) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/reservations?${query}`, { headers: SB_HEADERS });
+    if (!res.ok) throw new Error((await res.json()).message || `HTTP ${res.status}`);
+    return res.json();
+  }
+
+  async function sbPatch(id, body) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/reservations?id=eq.${id}`, {
+      method: 'PATCH', headers: SB_HEADERS, body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error((await res.json()).message || `HTTP ${res.status}`);
+    return res.json();
+  }
+
+  // ── Navigation ──────────────────────────────
+  function setView(mode) {
+    viewMode = mode;
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    document.getElementById('viewTitle').textContent = mode === 'queue' ? '📋 คิวประจำวัน' : '🗂️ ทุกการจอง';
+    document.getElementById('dateDisplay').closest('.toolbar').style.display = mode === 'queue' ? 'flex' : 'none';
+    render();
+  }
+
+  function resetToToday() {
+    viewDate = new Date().toISOString().split('T')[0];
+    document.getElementById('datePicker').value = viewDate;
+    updateDateDisplay();
+    render();
+  }
+
+  function shiftDate(d) {
+    const dt = new Date(viewDate + 'T00:00:00');
+    dt.setDate(dt.getDate() + d);
+    viewDate = dt.toISOString().split('T')[0];
+    document.getElementById('datePicker').value = viewDate;
+    updateDateDisplay();
+    render();
+  }
+
+  function pickDate(v) { viewDate = v; updateDateDisplay(); render(); }
+
+  function updateDateDisplay() {
+    const d = new Date(viewDate + 'T00:00:00');
+    document.getElementById('dateDisplay').textContent =
+      d.toLocaleDateString('th-TH', { day:'numeric', month:'short', year:'numeric' });
+  }
+
+  function setFilter(f, btn) {
+    activeFilter = f;
+    document.querySelectorAll('.ftab[data-filter]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderRows();
+  }
+
+  // ── Render ──────────────────────────────────
+  async function render() {
+    showLoading();
+    try {
+      const query = viewMode === 'queue'
+        ? `booking_date=eq.${viewDate}&order=time_slot.asc,created_at.asc`
+        : `order=created_at.desc`;
+      cachedRows = await sbGet(query);
+    } catch (e) {
+      showError(e.message);
+      return;
+    }
+    renderRows();
+  }
+
+  function renderRows() {
+    const bookings = activeFilter === 'all'
+      ? cachedRows
+      : cachedRows.filter(b => b.status === activeFilter);
+
+    // Stats (always from full cachedRows)
+    const counts = { total: cachedRows.length, Booked: 0, Arrived: 0, 'No-show': 0, Cancelled: 0 };
+    cachedRows.forEach(b => { if (counts[b.status] !== undefined) counts[b.status]++; });
+    document.getElementById('statsRow').innerHTML = `
+      <div class="stat-card"><div class="stat-val c-total">${counts.total}</div><div class="stat-label">ทั้งหมด</div></div>
+      <div class="stat-card"><div class="stat-val c-waiting">${counts.Booked}</div><div class="stat-label">รอลูกค้า</div></div>
+      <div class="stat-card"><div class="stat-val c-arrived">${counts.Arrived}</div><div class="stat-label">เช็คอินแล้ว</div></div>
+      <div class="stat-card"><div class="stat-val c-noshow">${counts['No-show']}</div><div class="stat-label">ไม่มาตามนัด</div></div>
+      <div class="stat-card"><div class="stat-val c-cancel">${counts.Cancelled}</div><div class="stat-label">ยกเลิก</div></div>
+    `;
+
+    const tbody = document.getElementById('queueBody');
+    if (!bookings.length) {
+      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="ei">☕</div>ไม่มีรายการจอง</div></td></tr>`;
+      return;
+    }
+
+    if (viewMode === 'queue') {
+      // Group by time_slot
+      let html = '';
+      TIME_SLOTS.forEach(slot => {
+        const slotRows = bookings.filter(b => b.time_slot === slot);
+        if (!slotRows.length) return;
+        const activeInSlot = cachedRows.filter(b => b.time_slot === slot && b.status !== 'Cancelled' && b.status !== 'No-show').length;
+        html += `<tr class="slot-header-row"><td colspan="8">🕐 ${slot} · ${activeInSlot} ที่จอง</td></tr>`;
+        slotRows.forEach(b => { html += buildRow(b); });
+      });
+      tbody.innerHTML = html || `<tr><td colspan="8"><div class="empty-state"><div class="ei">☕</div>ไม่มีรายการจอง</div></td></tr>`;
+    } else {
+      tbody.innerHTML = bookings.map(buildRow).join('');
+    }
+  }
+
+  function buildRow(b) {
+    const st = STATUS_LABEL[b.status] || { text: b.status, cls: '' };
+    const actions = [];
+    if (b.status === 'Booked') {
+      actions.push(`<button class="act-btn act-checkin" onclick="doAction('${b.id}','Arrived')">✔ เช็คอิน</button>`);
+      actions.push(`<button class="act-btn act-noshow"  onclick="doAction('${b.id}','No-show')">⏱ No-show</button>`);
+      actions.push(`<button class="act-btn act-cancel"  onclick="doAction('${b.id}','Cancelled')">✕ ยกเลิก</button>`);
+    }
+    return `
+      <tr>
+        <td><code style="font-size:.8rem;font-weight:700">${b.booking_code || '–'}</code></td>
+        <td>${b.time_slot || '–'}</td>
+        <td><strong>${b.customer_name || '–'}</strong></td>
+        <td>${b.phone_number || '–'}</td>
+        <td style="text-align:center">${b.guest_count ?? '–'}</td>
+        <td><span class="badge ${st.cls}">${st.text}</span></td>
+        <td style="max-width:140px;font-size:.8rem;color:var(--mocha)">${b.special_requests || '–'}</td>
+        <td><div class="action-btns">${actions.join('') || '<span style="color:#ccc;font-size:.8rem">–</span>'}</div></td>
+      </tr>`;
+  }
+
+  async function doAction(id, status) {
+    const msgs = { Arrived: 'เช็คอินลูกค้าเรียบร้อย ✔', 'No-show': 'บันทึก No-show แล้ว', Cancelled: 'ยกเลิกการจองแล้ว' };
+    try {
+      await sbPatch(id, { status });
+      // อัปเดต cache แทนโหลดใหม่ทั้งหมด
+      const row = cachedRows.find(r => r.id === id);
+      if (row) row.status = status;
+      renderRows();
+      toast(msgs[status] || 'อัปเดตแล้ว');
+    } catch (e) {
+      toast('❌ อัปเดตไม่สำเร็จ: ' + e.message);
+    }
+  }
+
+  function showLoading() {
+    document.getElementById('queueBody').innerHTML =
+      `<tr><td colspan="8" style="padding:2rem;text-align:center;color:var(--mocha)">⏳ กำลังโหลดข้อมูล...</td></tr>`;
+    document.getElementById('statsRow').innerHTML = '';
+  }
+
+  function showError(msg) {
+    document.getElementById('queueBody').innerHTML =
+      `<tr><td colspan="8"><div class="empty-state"><div class="ei">⚠️</div>
+       <div style="font-weight:700;margin-bottom:.4rem">โหลดไม่สำเร็จ</div>
+       <div style="font-size:.85rem">${msg}</div>
+       <button onclick="render()" style="margin-top:1rem;padding:.5rem 1.2rem;background:var(--accent);color:#fff;border:none;border-radius:1rem;cursor:pointer;font-weight:600">ลองใหม่</button>
+       </div></td></tr>`;
+  }
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.opacity = '1';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.style.opacity = '0', 2800);
+  }
+
+  // ── Init ────────────────────────────────────
+  document.getElementById('datePicker').value = viewDate;
+  updateDateDisplay();
+  render();
+
+  // Auto-refresh ทุก 30 วินาที
+  setInterval(render, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>รายการจอง – Brewnara Coffee</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --espresso: #2C1A0E; --dark-roast: #4A2C17; --mocha: #7B4A2D;
+      --cream: #F5E6D3; --milk: #FDF6EE; --accent: #D47C3A;
+      --green: #2d7a4f; --red: #c0392b; --orange: #e67e22; --gray: #7f8c8d;
+    }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0ebe4; color: var(--espresso); min-height: 100vh; }
+
+    /* NAV */
+    nav {
+      background: var(--espresso);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .9rem 1.5rem;
+    }
+    .nav-logo { font-size: 1.25rem; font-weight: 700; color: var(--cream); text-decoration: none; }
+    .nav-logo span { color: var(--accent); }
+    .nav-back { color: var(--cream); text-decoration: none; font-size: .85rem; opacity: .8; }
+    .nav-back:hover { opacity: 1; }
+
+    /* PAGE */
+    .page { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+    /* HEADER ROW */
+    .page-header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 1rem; margin-bottom: 1.8rem;
+    }
+    .page-title { font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 800; }
+    .page-sub { color: var(--mocha); font-size: .88rem; margin-top: .2rem; }
+
+    /* TOOLBAR */
+    .toolbar {
+      display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+      background: #fff; border-radius: .9rem; padding: 1rem 1.2rem;
+      box-shadow: 0 1px 6px rgba(0,0,0,.06); margin-bottom: 1.5rem;
+    }
+    .toolbar input[type="text"] {
+      flex: 1; min-width: 180px; border: 1.5px solid #e5d3c0; border-radius: .55rem;
+      padding: .55rem .9rem; font-size: .9rem; font-family: inherit;
+      color: var(--espresso); background: var(--milk);
+    }
+    .toolbar input:focus { outline: none; border-color: var(--accent); }
+    .filter-select {
+      border: 1.5px solid #e5d3c0; border-radius: .55rem;
+      padding: .55rem .9rem; font-size: .88rem; font-family: inherit;
+      color: var(--espresso); background: var(--milk); cursor: pointer;
+    }
+    .btn-refresh {
+      background: var(--accent); color: #fff; border: none;
+      padding: .55rem 1.2rem; border-radius: .55rem;
+      font-size: .88rem; font-weight: 600; cursor: pointer;
+      transition: background .2s;
+    }
+    .btn-refresh:hover { background: #b8621e; }
+    .result-count { font-size: .8rem; color: var(--mocha); margin-left: auto; }
+
+    /* STATES */
+    .state-box {
+      background: #fff; border-radius: 1rem; padding: 3.5rem 2rem;
+      text-align: center; box-shadow: 0 1px 8px rgba(0,0,0,.07);
+    }
+    .state-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .state-title { font-size: 1.1rem; font-weight: 700; margin-bottom: .4rem; }
+    .state-msg { font-size: .9rem; color: var(--mocha); max-width: 360px; margin: 0 auto; }
+
+    /* LOADING SKELETON */
+    .skeleton-row {
+      background: #fff; border-radius: .7rem; height: 64px;
+      margin-bottom: .6rem; overflow: hidden; position: relative;
+    }
+    .skeleton-row::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.7) 50%, transparent 100%);
+      animation: shimmer 1.2s infinite;
+    }
+    @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+    /* TABLE */
+    .table-wrap { overflow-x: auto; }
+    .data-table {
+      width: 100%; border-collapse: collapse;
+      background: #fff; border-radius: 1rem; overflow: hidden;
+      box-shadow: 0 1px 8px rgba(0,0,0,.07);
+    }
+    .data-table th {
+      background: var(--espresso); color: var(--cream);
+      padding: .75rem 1rem; font-size: .78rem; font-weight: 600;
+      text-align: left; letter-spacing: .04em; white-space: nowrap;
+    }
+    .data-table td {
+      padding: .9rem 1rem; font-size: .88rem;
+      border-bottom: 1px solid #f0e8e0; vertical-align: middle;
+    }
+    .data-table tr:last-child td { border: none; }
+    .data-table tr:hover td { background: #fdf8f4; }
+
+    /* BADGES */
+    .badge {
+      display: inline-flex; align-items: center; gap: .3rem;
+      padding: .25rem .75rem; border-radius: 2rem;
+      font-size: .75rem; font-weight: 700; white-space: nowrap;
+    }
+    .s-Booked    { background: #fff3e0; color: #e67e22; }
+    .s-Arrived   { background: #e8f5e9; color: #2d7a4f; }
+    .s-No-show   { background: #fdecea; color: #c0392b; }
+    .s-Cancelled { background: #f5f5f5; color: #7f8c8d; }
+
+    /* PAGINATION */
+    .pagination {
+      display: flex; align-items: center; justify-content: center;
+      gap: .5rem; margin-top: 1.5rem; flex-wrap: wrap;
+    }
+    .page-btn {
+      width: 36px; height: 36px; border-radius: .5rem; border: 1.5px solid #e5d3c0;
+      background: #fff; color: var(--mocha); font-size: .88rem; font-weight: 600;
+      cursor: pointer; transition: .15s; display: flex; align-items: center; justify-content: center;
+    }
+    .page-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .page-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+    @media (max-width: 600px) {
+      .data-table th:nth-child(7),
+      .data-table td:nth-child(7) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">Brew<span>nara</span></a>
+  <a href="index.html" class="nav-back">← กลับหน้าหลัก</a>
+</nav>
+
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">รายการจองทั้งหมด</h1>
+      <p class="page-sub">ข้อมูลจาก Supabase · อัปเดตอัตโนมัติ</p>
+    </div>
+    <a href="booking.html" style="background:var(--accent);color:#fff;padding:.6rem 1.4rem;border-radius:2rem;text-decoration:none;font-weight:600;font-size:.9rem">+ จองโต๊ะใหม่</a>
+  </div>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="🔍 ค้นหาชื่อ หรือเบอร์โทร..." oninput="applyFilters()" />
+    <select class="filter-select" id="statusFilter" onchange="applyFilters()">
+      <option value="">ทุกสถานะ</option>
+      <option value="Booked">รอลูกค้า</option>
+      <option value="Arrived">เช็คอินแล้ว</option>
+      <option value="No-show">ไม่มาตามนัด</option>
+      <option value="Cancelled">ยกเลิก</option>
+    </select>
+    <select class="filter-select" id="dateFilter" onchange="applyFilters()">
+      <option value="">ทุกวัน</option>
+    </select>
+    <button class="btn-refresh" onclick="loadData()">↻ โหลดใหม่</button>
+    <span class="result-count" id="resultCount"></span>
+  </div>
+
+  <!-- CONTENT AREA -->
+  <div id="content"></div>
+
+  <!-- PAGINATION -->
+  <div class="pagination" id="pagination"></div>
+</div>
+
+<script>
+  const SUPABASE_URL  = 'https://pwsnathraktnfouscenx.supabase.co';
+  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB3c25hdGhyYWt0bmZvdXNjZW54Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIwMDkxMDIsImV4cCI6MjA5NzU4NTEwMn0.DpWuSPAPKFOkZj7Q_9wzO_J6Gzjvs2CULJSRYnqiHL8';
+  const PAGE_SIZE = 10;
+
+  const STATUS_MAP = {
+    Booked:    { text: '⏳ รอลูกค้า',    cls: 's-Booked'    },
+    Arrived:   { text: '✅ เช็คอินแล้ว', cls: 's-Arrived'   },
+    'No-show': { text: '⏱ ไม่มาตามนัด', cls: 's-No-show'   },
+    Cancelled: { text: '✕ ยกเลิก',       cls: 's-Cancelled' },
+  };
+
+  let allRows = [];
+  let filtered = [];
+  let currentPage = 1;
+
+  // ── Fetch ──────────────────────────────────────
+  async function loadData() {
+    showLoading();
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/reservations?order=created_at.desc`,
+        { headers: { apikey: SUPABASE_ANON, Authorization: 'Bearer ' + SUPABASE_ANON } }
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `HTTP ${res.status}`);
+      }
+      allRows = await res.json();
+      populateDateFilter();
+      applyFilters();
+    } catch (e) {
+      showError(e.message);
+    }
+  }
+
+  // ── Populate date dropdown ─────────────────────
+  function populateDateFilter() {
+    const sel = document.getElementById('dateFilter');
+    const dates = [...new Set(allRows.map(r => r.booking_date))].sort().reverse();
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">ทุกวัน</option>' +
+      dates.map(d => `<option value="${d}" ${d===cur?'selected':''}>${formatDate(d)}</option>`).join('');
+  }
+
+  // ── Filter + Paginate ──────────────────────────
+  function applyFilters() {
+    const q      = document.getElementById('searchInput').value.trim().toLowerCase();
+    const status = document.getElementById('statusFilter').value;
+    const date   = document.getElementById('dateFilter').value;
+
+    filtered = allRows.filter(r => {
+      const matchQ      = !q || (r.customer_name||'').toLowerCase().includes(q) || (r.phone_number||'').includes(q);
+      const matchStatus = !status || r.status === status;
+      const matchDate   = !date   || r.booking_date === date;
+      return matchQ && matchStatus && matchDate;
+    });
+
+    currentPage = 1;
+    renderTable();
+  }
+
+  // ── Render ─────────────────────────────────────
+  function renderTable() {
+    const total = filtered.length;
+    document.getElementById('resultCount').textContent = `${total} รายการ`;
+
+    if (total === 0) {
+      document.getElementById('content').innerHTML = `
+        <div class="state-box">
+          <div class="state-icon">☕</div>
+          <div class="state-title">ยังไม่มีข้อมูล</div>
+          <p class="state-msg">ไม่พบรายการจองที่ตรงกับเงื่อนไขที่เลือก</p>
+        </div>`;
+      document.getElementById('pagination').innerHTML = '';
+      return;
+    }
+
+    const totalPages = Math.ceil(total / PAGE_SIZE);
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const page  = filtered.slice(start, start + PAGE_SIZE);
+
+    const rows = page.map(r => {
+      const st = STATUS_MAP[r.status] || { text: r.status, cls: '' };
+      return `
+        <tr>
+          <td><code style="font-size:.8rem;font-weight:700;color:var(--accent)">${r.booking_code || '–'}</code></td>
+          <td><strong>${r.customer_name || '–'}</strong></td>
+          <td>${r.phone_number || '–'}</td>
+          <td>${formatDate(r.booking_date)}</td>
+          <td>${r.time_slot || '–'}</td>
+          <td style="text-align:center">${r.guest_count ?? '–'}</td>
+          <td><span class="badge ${st.cls}">${st.text}</span></td>
+          <td style="max-width:160px;font-size:.8rem;color:var(--mocha)">${r.special_requests || '–'}</td>
+        </tr>`;
+    }).join('');
+
+    document.getElementById('content').innerHTML = `
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>รหัสจอง</th>
+              <th>ชื่อ</th>
+              <th>เบอร์โทร</th>
+              <th>วันที่</th>
+              <th>รอบเวลา</th>
+              <th>คน</th>
+              <th>สถานะ</th>
+              <th>หมายเหตุ</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+
+    // Pagination
+    if (totalPages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+    let pgHtml = `<button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>`;
+    for (let i = 1; i <= totalPages; i++) {
+      if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 1) {
+        pgHtml += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+      } else if (Math.abs(i - currentPage) === 2) {
+        pgHtml += `<span style="color:var(--mocha);padding:0 .2rem">…</span>`;
+      }
+    }
+    pgHtml += `<button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>›</button>`;
+    document.getElementById('pagination').innerHTML = pgHtml;
+  }
+
+  function goPage(n) { currentPage = n; renderTable(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+  // ── States ─────────────────────────────────────
+  function showLoading() {
+    document.getElementById('content').innerHTML =
+      Array(5).fill('<div class="skeleton-row"></div>').join('');
+    document.getElementById('pagination').innerHTML = '';
+    document.getElementById('resultCount').textContent = 'กำลังโหลด...';
+  }
+
+  function showError(msg) {
+    document.getElementById('content').innerHTML = `
+      <div class="state-box">
+        <div class="state-icon">⚠️</div>
+        <div class="state-title">โหลดข้อมูลไม่สำเร็จ</div>
+        <p class="state-msg">${msg || 'เกิดข้อผิดพลาด กรุณาตรวจสอบการเชื่อมต่อ แล้วลองใหม่อีกครั้ง'}</p>
+        <button onclick="loadData()" style="margin-top:1.2rem;padding:.6rem 1.4rem;background:var(--accent);color:#fff;border:none;border-radius:2rem;font-weight:600;cursor:pointer">ลองใหม่</button>
+      </div>`;
+    document.getElementById('resultCount').textContent = '';
+  }
+
+  // ── Helpers ────────────────────────────────────
+  function formatDate(d) {
+    if (!d) return '–';
+    return new Date(d + 'T00:00:00').toLocaleDateString('th-TH',
+      { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  // ── Init ───────────────────────────────────────
+  loadData();
+</script>
+</body>
+</html>

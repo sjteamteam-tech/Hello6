@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>จองสำเร็จ – Brewnara Coffee</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --espresso: #2C1A0E; --dark-roast: #4A2C17; --mocha: #7B4A2D;
+      --latte: #C8956C; --cream: #F5E6D3; --milk: #FDF6EE; --accent: #D47C3A;
+      --green: #2d7a4f;
+    }
+    body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--milk); color:var(--espresso); min-height:100vh; }
+    nav { background:var(--espresso); display:flex; align-items:center; justify-content:space-between; padding:.9rem 1.5rem; }
+    .nav-logo { font-size:1.25rem; font-weight:700; color:var(--cream); text-decoration:none; }
+    .nav-logo span { color:var(--accent); }
+
+    .page { max-width:520px; margin:0 auto; padding:3rem 1.25rem 4rem; text-align:center; }
+
+    .success-icon {
+      width:80px; height:80px; border-radius:50%;
+      background:linear-gradient(135deg,#2d7a4f,#45b57a);
+      display:flex; align-items:center; justify-content:center;
+      font-size:2.2rem; margin:0 auto 1.8rem;
+      box-shadow:0 8px 32px rgba(45,122,79,.25);
+      animation: pop .4s cubic-bezier(.175,.885,.32,1.275);
+    }
+    @keyframes pop { from{transform:scale(0)} to{transform:scale(1)} }
+
+    h1 { font-size:1.9rem; font-weight:800; margin-bottom:.5rem; }
+    .sub { color:var(--mocha); margin-bottom:2rem; font-size:.95rem; }
+
+    /* CODE */
+    .code-box {
+      background:var(--espresso); color:var(--cream); border-radius:1rem;
+      padding:1.5rem; margin-bottom:1.8rem;
+    }
+    .code-label { font-size:.75rem; letter-spacing:.12em; text-transform:uppercase; opacity:.7; margin-bottom:.5rem; }
+    .code-val { font-size:2.4rem; font-weight:900; letter-spacing:.18em; color:var(--accent); }
+    .code-hint { font-size:.75rem; opacity:.6; margin-top:.5rem; }
+
+    /* DETAILS */
+    .details-card {
+      background:#fff; border-radius:1rem; padding:1.4rem 1.6rem;
+      box-shadow:0 2px 16px rgba(44,26,14,.08); margin-bottom:1.8rem; text-align:left;
+    }
+    .details-card h2 { font-size:.85rem; font-weight:600; color:var(--mocha); margin-bottom:1rem; }
+    .detail-row { display:flex; justify-content:space-between; padding:.55rem 0; border-bottom:1px solid #f0e8e0; font-size:.9rem; }
+    .detail-row:last-child { border:none; }
+    .dk { color:var(--mocha); }
+    .dv { font-weight:600; text-align:right; }
+
+    /* NOTICE */
+    .notice {
+      background:var(--cream); border-radius:.75rem; padding:1rem 1.2rem;
+      font-size:.82rem; color:var(--dark-roast); line-height:1.7; margin-bottom:2rem;
+      border-left:4px solid var(--accent);
+    }
+
+    .btn-row { display:flex; flex-direction:column; gap:.8rem; }
+    .btn { display:block; width:100%; padding:.85rem; border-radius:2rem; font-size:.95rem; font-weight:600; cursor:pointer; border:none; transition:.2s; text-decoration:none; text-align:center; }
+    .btn-primary { background:var(--accent); color:#fff; }
+    .btn-primary:hover { background:#b8621e; }
+    .btn-outline { background:#fff; color:var(--mocha); border:2px solid #c8956c; }
+    .btn-outline:hover { background:var(--cream); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">Brew<span>nara</span></a>
+</nav>
+
+<div class="page">
+  <div class="success-icon">✓</div>
+  <h1>จองโต๊ะสำเร็จ!</h1>
+  <p class="sub">ขอบคุณที่เลือก Brewnara Coffee ☕<br/>กรุณาแคปภาพหน้านี้เก็บไว้เป็นหลักฐาน</p>
+
+  <div class="code-box">
+    <div class="code-label">รหัสการจอง</div>
+    <div class="code-val" id="bookingCode">–</div>
+    <div class="code-hint">แจ้งรหัสนี้แก่พนักงานเมื่อมาถึงร้าน</div>
+  </div>
+
+  <div class="details-card">
+    <h2>รายละเอียดการจอง</h2>
+    <div id="detailRows"></div>
+  </div>
+
+  <div class="notice">
+    ⏰ กรุณามาก่อนเวลาจองอย่างน้อย <strong>5 นาที</strong><br/>
+    หากมาช้าเกิน <strong>15 นาที</strong> ระบบอาจยกเลิกคิวอัตโนมัติ<br/>
+    📞 ติดต่อสอบถาม: <strong>02-XXX-XXXX</strong>
+  </div>
+
+  <div class="btn-row">
+    <a href="booking.html" class="btn btn-primary">+ จองโต๊ะเพิ่ม</a>
+    <a href="index.html"   class="btn btn-outline">กลับหน้าหลัก</a>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+  const raw = sessionStorage.getItem('lastBooking');
+  if (!raw) { window.location.href = 'index.html'; }
+  else {
+    const b = JSON.parse(raw);
+    document.getElementById('bookingCode').textContent = b.booking_code;
+
+    const rows = [
+      ['ชื่อผู้จอง',  b.customer_name],
+      ['เบอร์โทร',    b.phone_number],
+      ['วันที่',      formatDateTH(b.booking_date)],
+      ['รอบเวลา',     b.time_slot],
+      ['จำนวนคน',    b.guest_count + ' คน'],
+    ];
+    if (b.special_requests) rows.push(['หมายเหตุ', b.special_requests]);
+
+    document.getElementById('detailRows').innerHTML = rows.map(([k,v]) =>
+      `<div class="detail-row"><span class="dk">${k}</span><span class="dv">${v}</span></div>`
+    ).join('');
+  }
+</script>
+</body>
+</html>
